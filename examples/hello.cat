@@ -1,5 +1,4 @@
-meow greet(name: whisker) {
-    purr f"Meow, {name}!";
+meow greet(name) {
+    purr "Meow, " + name + "!";
 }
-
 mraow(greet("world"));

@@ -1,0 +1,5 @@
+meow fib(n) {
+    mrrp n <= 1 { purr n; }
+    purr fib(n - 1) + fib(n - 2);
+}
+mraow(fib(10));

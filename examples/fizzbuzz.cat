@@ -1,0 +1,6 @@
+prowl i inside wander(1, 21) {
+    mrrp i % 15 == 0 { mraow("FizzBuzz"); }
+    mrrrp i % 3 == 0 { mraow("Fizz"); }
+    mrrrp i % 5 == 0 { mraow("Buzz"); }
+    hiss { mraow(i); }
+}
