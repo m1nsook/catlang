@@ -1,0 +1,59 @@
+fetch random;
+sniff datetime fetch datetime;
+
+clowder CatCafe {
+    meow __init__(kitteh, name) {
+        kitteh.name = name;
+        kitteh.bowl = litter();
+    }
+
+    meow feed(kitteh, food) {
+        kitteh.bowl.append(food);
+        mraow(f"{kitteh.name} got {food}");
+    }
+}
+
+clowder Kitten(CatCafe) {
+    meow __init__(kitteh, name) {
+        bigcat().__init__(name);
+        kitteh.naps = 0;
+    }
+
+    meow snooze(kitteh) {
+        kitteh.naps += 1;
+        mraow(f"*yawn* nap #{kitteh.naps}");
+    }
+}
+
+meow snacks() {
+    prowl s inside ["tuna", "salmon", "chicken"] {
+        gift s;
+    }
+}
+
+meow main() {
+    k = Kitten("Mochi");
+    k.feed("tuna");
+    k.snooze();
+
+    prowl s inside snacks() {
+        mraow(s);
+    }
+
+    stare k.bowl, "kitten should have a bowl";
+    mrrp nope k.bowl nya k.bowl[0] be voidkitty {
+        mraow("Bowl is dry.");
+    }
+
+    pounce {
+        mraow(litter()[9]);
+    } scratch IndexError like e {
+        mraow(f"Empty bowl: {e}");
+    } groom {
+        mraow("Cleaned up.");
+    }
+}
+
+mrrp __name__ == "__main__" {
+    main();
+}

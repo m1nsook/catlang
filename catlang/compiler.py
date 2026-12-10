@@ -19,13 +19,15 @@ KEYWORDS = {
     "nap": "break", "scurry": "continue", "loaf": "pass", "nyoom": "async",
     "stalk": "await", "gift": "yield", "claw": "del", "stare": "assert",
     "cuddle": "with", "hairball": "lambda", "mew": "and", "nya": "or",
-    "nope": "not", "pretend": "as",
+    "nope": "not", "pretend": "as", "like": "as", "be": "is",
+    "territory": "global", "hallway": "nonlocal", "chase": "from",
+    "bigcat": "super",
 }
 ALIASES = {
     "mraow": "print", "pspsps": "input", "paw": "int", "floof": "float",
     "whisker": "str", "ear": "bool", "litter": "list", "catbox": "dict",
     "beans": "tuple", "colony": "set", "kibble": "bytes", "tail": "len",
-    "wander": "range", "unbox": "open", "bigcat": "super", "breed": "type",
+    "wander": "range", "unbox": "open", "breed": "type",
 }
 HEADERS = {"meow", "clowder", "mrrp", "mrrrp", "hiss", "prowl", "zoomies",
            "pounce", "scratch", "groom", "cuddle", "nyoom"}
@@ -50,6 +52,7 @@ class Statement:
     tokens: tuple[Lexeme, ...]
     body: tuple[Statement, ...] | None = None
     decorator: bool = False
+    contextual: str = ""
 
 
 @dataclass(frozen=True)
@@ -129,7 +132,7 @@ class Parser:
     def parse(self):
         return self.block(False)
 
-    def block(self, nested):
+    def block(self, nested, match_body=False):
         statements = []
         while self.current.kind != token.ENDMARKER:
             if self.current.text == "}":
@@ -137,14 +140,23 @@ class Parser:
                     raise self.error("Unexpected closing paw")
                 self.advance()
                 return tuple(statements)
-            statements.append(self.statement())
+            statements.append(self.statement(match_body))
         if nested:
             raise self.error("Missing closing paw '}'")
         return tuple(statements)
 
-    def statement(self):
+    def statement(self, match_body=False):
         head = self.current.text
-        compound = head in HEADERS
+        following = self.tokens[self.index + 1:self.index + 3]
+        contextual = ""
+        if head == "sniff" and following and following[0].text == "out":
+            contextual = "match"
+        elif head == "found" and match_body:
+            contextual = "case"
+        elif (head == "pedigree" and len(following) == 2
+              and following[0].kind == token.NAME and following[1].text in {"=", "["}):
+            contextual = "type"
+        compound = head in HEADERS or contextual in {"match", "case"}
         decorator = head == "@"
         parts = []
         stack = []
@@ -155,12 +167,12 @@ class Parser:
             if not stack:
                 if compound and t.text == "{":
                     self.advance()
-                    return Statement(tuple(parts), self.block(True))
+                    return Statement(tuple(parts), self.block(True, contextual == "match"), contextual=contextual)
                 if t.text == ";":
                     if compound or not parts:
                         raise self.error("Expected a block or statement")
                     self.advance()
-                    return Statement(tuple(parts), decorator=decorator)
+                    return Statement(tuple(parts), decorator=decorator, contextual=contextual)
                 if t.text == "}":
                     raise self.error("Missing ';' before closing paw")
             if t.text in OPEN:
@@ -175,7 +187,11 @@ class Parser:
         raise self.error("Expected '{' for block" if compound else "Missing ';'")
 
 
-def render(tokens):
+def render(tokens, contextual=""):
+    if contextual:
+        last = tokens[1] if contextual == "match" else tokens[0]
+        first = Lexeme(token.NAME, contextual, tokens[0].start, last.end)
+        tokens = (first,) + tokens[2 if contextual == "match" else 1:]
     pieces = []
     prev = None
     for t in tokens:
@@ -202,7 +218,7 @@ def translate(source: str, filename: str = "<catlang>") -> Translation:
         for stmt in nodes:
             prefix = "    " * depth
             origin = stmt.tokens[0].start[0]
-            text = prefix + render(stmt.tokens)
+            text = prefix + render(stmt.tokens, stmt.contextual)
             if stmt.body is not None:
                 emit(text + ":", origin)
                 if stmt.body:

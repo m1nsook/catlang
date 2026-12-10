@@ -90,3 +90,86 @@ def test_diagnostic_filename_and_line():
 
 def test_transpile():
     assert transpile("meow f() { purr prrr; }") == "def f():\n    return True\n"
+
+
+def test_identity_and_exception_aliases():
+    scope = execute("""
+fetch math like m;
+result = [];
+mrrp voidkitty be voidkitty { result.append(m.floor(1.9)); }
+pounce { screech ValueError("hiss"); }
+scratch ValueError like e { result.append(str(e)); }
+""")
+    assert scope["result"] == [1, "hiss"]
+
+
+def test_empty_bowl_short_circuit():
+    scope = execute("bowl = []; dry = nope bowl nya bowl[0] be voidkitty;")
+    assert scope["dry"] is True
+
+
+def test_catcafe_example(capsys):
+    from pathlib import Path
+    path = Path("examples/catcafe.cat")
+    execute(path.read_text(encoding="utf-8"), str(path))
+    assert capsys.readouterr().out.splitlines() == [
+        "Mochi got tuna", "*yawn* nap #1", "tuna", "salmon", "chicken",
+        "Empty bowl: list index out of range", "Cleaned up.",
+    ]
+
+
+def test_scopes():
+    scope = execute("""
+count = 0;
+meow outer() {
+    n = 2;
+    meow inner() {
+        territory count;
+        hallway n;
+        n += 1;
+        count = n;
+    }
+    inner();
+    purr n;
+}
+result = outer();
+""")
+    assert scope["result"] == scope["count"] == 3
+
+
+def test_exception_chaining():
+    with pytest.raises(ValueError) as error:
+        execute('pounce { screech KeyError("orig"); } scratch KeyError like orig { screech ValueError("outer") chase orig; }')
+    assert isinstance(error.value.__cause__, KeyError)
+
+
+def test_pattern_matching():
+    scope = execute("""
+found = 2;
+sniff out [found, 3] {
+    found [x, y] mrrp x == 2 { result = x + y; }
+    found _ { result = 0; }
+}
+""")
+    assert scope["result"] == 5
+    assert scope["found"] == 2
+
+
+def test_type_alias():
+    import sys
+    if sys.version_info < (3, 12):
+        with pytest.raises(CatSyntaxError):
+            compile_source("pedigree Name = whisker;")
+    else:
+        scope = execute("pedigree Name = whisker;")
+        assert scope["Name"].__value__ is str
+
+
+def test_builtin_shadowing_and_contextual_identifiers():
+    scope = execute("tail = 5; paw = 6; pedigree = 7; found = 8; result = tail + paw + pedigree + found;")
+    assert scope["result"] == 26
+
+
+def test_reserved_method_name():
+    with pytest.raises(CatSyntaxError):
+        compile_source("clowder Cat { meow nap(kitteh) {} }")

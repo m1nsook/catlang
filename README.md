@@ -3,7 +3,7 @@
 **Statically adorable. Dynamically typed.**
 
 CatLang is a cat-themed esoteric programming language with a CPython backend.
-The syntax is a joke; the compiler is not. This is an experimental v0.1.0
+The syntax is a joke; the compiler is not. This is an experimental v0.1.1
 foundation, not a production-ready Python replacement.
 
 ```cat
@@ -30,6 +30,8 @@ See [language specification](docs/language.md) and [Discord example](examples/di
 Install the optional Discord extra with `python -m pip install -e ".[discord]"`.
 Set the DISCORD_TOKEN environment variable and enable Message Content Intent in
 the Discord developer portal before using the example. Never commit tokens.
+
+The [CatCafe example](examples/catcafe.cat) exercises inheritance, generators, identity checks and exceptions.
 
 ## Architecture
 
