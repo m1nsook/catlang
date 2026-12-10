@@ -1,0 +1,19 @@
+fetch os;
+fetch discord;
+sniff discord.ext fetch commands;
+
+intents = discord.Intents.default();
+intents.message_content = prrr;
+bot = commands.Bot(command_prefix="!", intents=intents);
+
+@bot.event
+nyoom meow on_ready() {
+    mraow(f"{bot.user} is awake!");
+}
+
+@bot.command()
+nyoom meow ping(ctx) {
+    stalk ctx.send(f"Purr! {bot.latency * 1000:.0f} ms");
+}
+
+bot.run(os.environ["DISCORD_TOKEN"]);
