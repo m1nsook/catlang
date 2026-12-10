@@ -9,15 +9,16 @@ fn main() -> ExitCode {
         }
         [] => { help(); ExitCode::SUCCESS }
         [cmd] if cmd == "--help" || cmd == "-h" => { help(); ExitCode::SUCCESS }
-        [cmd, file] if cmd == "run" || cmd == "check" => {
+        [cmd, file] if ["run", "check", "run-vm", "check-vm"].contains(&cmd.as_str()) => {
             let source = match fs::read_to_string(file) {
                 Ok(s) => s,
                 Err(e) => { eprintln!("{file}: {e}"); return ExitCode::FAILURE; }
             };
-            let result = if cmd == "run" {
-                catlang::execute(&source, &mut io::stdout().lock())
-            } else {
-                catlang::parse(&source).map(|_| ())
+            let result = match cmd.as_str() {
+                "run" => catlang::execute(&source, &mut io::stdout().lock()),
+                "run-vm" => catlang::execute_vm(&source, &mut io::stdout().lock()),
+                "check-vm" => catlang::compile_vm(&source).map(|_| ()),
+                _ => catlang::parse(&source).map(|_| ()),
             };
             match result {
                 Ok(()) => ExitCode::SUCCESS,
@@ -29,5 +30,5 @@ fn main() -> ExitCode {
 }
 
 fn help() {
-    println!("CatLang {}\nUsage: catlang run <file.cat> | check <file.cat> | --version", env!("CARGO_PKG_VERSION"));
+    println!("CatLang {}\nUsage: catlang run <file.cat> | check <file.cat> | run-vm <file.cat> | check-vm <file.cat> | --version", env!("CARGO_PKG_VERSION"));
 }

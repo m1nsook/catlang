@@ -144,15 +144,20 @@ pub fn compile(bytes: &[u8]) -> Result<Program, Error> {
 /// Reports up to 100 independent errors, in source order within each pass.
 /// Lexing and parsing report the first fatal error.
 pub fn compile_diagnostics(bytes: &[u8]) -> Result<Program, Vec<Error>> {
-    compile_mode(bytes, true)
+    compile_mode(bytes, true, false)
 }
 
 /// Compiles a single source file without an application entry point.
 pub fn compile_library(bytes: &[u8]) -> Result<Program, Vec<Error>> {
-    compile_mode(bytes, false)
+    compile_mode(bytes, false, false)
 }
 
-fn compile_mode(bytes: &[u8], app: bool) -> Result<Program, Vec<Error>> {
+/// Compile the experimental explicitly typed CatLang dialect without translating source text.
+pub fn compile_catlang(bytes: &[u8]) -> Result<Program, Vec<Error>> {
+    compile_mode(bytes, true, true)
+}
+
+fn compile_mode(bytes: &[u8], app: bool, cat: bool) -> Result<Program, Vec<Error>> {
     if bytes.len() > MAX_SOURCE_BYTES {
         return Err(vec![Error::new(
             Category::Input,
@@ -161,7 +166,7 @@ fn compile_mode(bytes: &[u8], app: bool) -> Result<Program, Vec<Error>> {
         )]);
     }
     let source = utf8(bytes).map_err(|error| vec![error])?;
-    compiler_worker(|| compile_source(source, app))
+    compiler_worker(|| compile_source(source, app, cat))
 }
 
 fn utf8(bytes: &[u8]) -> Result<&str, Error> {
@@ -206,8 +211,8 @@ fn compiler_worker<T: Send, E: From<Vec<Error>> + Send>(
     })
 }
 
-fn compile_source(source: &str, app: bool) -> Result<Program, Vec<Error>> {
-    let ast = syntax::parse(source).map_err(|error| vec![error])?;
+fn compile_source(source: &str, app: bool, cat: bool) -> Result<Program, Vec<Error>> {
+    let ast = syntax::parse_dialect(source, cat).map_err(|error| vec![error])?;
     if let Some(import) = ast.imports.first() {
         return Err(vec![Error::new(
             Category::Semantic,

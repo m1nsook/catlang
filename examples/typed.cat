@@ -1,0 +1,12 @@
+# Experimental typed bytecode mode
+meow fib(n: paw) -> paw {
+    mrrp n <= 1 {
+        purr n;
+    }
+    purr fib(n - 1) + fib(n - 2);
+}
+
+meow main() {
+    kitten result: paw = fib(10);
+    mraow(result);
+}

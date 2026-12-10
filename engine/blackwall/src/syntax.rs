@@ -110,7 +110,7 @@ fn error(span: Span, message: impl Into<String>) -> Error {
     Error::new(Category::Syntax, span, message)
 }
 
-fn lex(source: &str) -> Result<Vec<Token<'_>>, Error> {
+fn lex(source: &str, cat: bool) -> Result<Vec<Token<'_>>, Error> {
     let bytes = source.as_bytes();
     let mut tokens = Vec::new();
     let mut cursor = 0;
@@ -135,6 +135,12 @@ fn lex(source: &str) -> Result<Vec<Token<'_>>, Error> {
                 }
                 Kind::Nl
             }
+            b'#' if cat => {
+                while bytes.get(cursor).is_some_and(|b| !matches!(b, b'\n' | b'\r')) {
+                    cursor += 1;
+                }
+                continue;
+            }
             b'/' if bytes.get(cursor) == Some(&b'/') => {
                 while bytes
                     .get(cursor)
@@ -154,6 +160,25 @@ fn lex(source: &str) -> Result<Vec<Token<'_>>, Error> {
                     cursor += 1;
                 }
                 match &source[start..cursor] {
+                    "meow" if cat => Kind::Fn,
+                    "kitten" if cat => Kind::Var,
+                    "mrrp" if cat => Kind::If,
+                    "mrrrp" if cat => {
+                        if tokens.len() >= MAX_TOKENS - 1 {
+                            return Err(error(Span { start, end: cursor }, "token limit exceeded"));
+                        }
+                        tokens.push(Token { kind: Kind::Else, text: "mrrrp", span: Span { start, end: cursor } });
+                        Kind::If
+                    }
+                    "hiss" if cat => Kind::Else,
+                    "zoomies" if cat => Kind::While,
+                    "purr" if cat => Kind::Return,
+                    "prrr" if cat => Kind::True,
+                    "grrr" if cat => Kind::False,
+                    "voidkitty" if cat => Kind::Null,
+                    "mew" if cat => Kind::And,
+                    "nya" if cat => Kind::Or,
+                    "nope" if cat => Kind::Bang,
                     "fn" => Kind::Fn,
                     "extern" => Kind::Extern,
                     "type" => Kind::Type,
@@ -319,7 +344,7 @@ fn lex(source: &str) -> Result<Vec<Token<'_>>, Error> {
         }
         tokens.push(Token {
             kind,
-            text: &source[start..cursor],
+            text: if cat && kind == Kind::Name && &source[start..cursor] == "mraow" { "print" } else { &source[start..cursor] },
             span,
         });
     }
@@ -431,9 +456,14 @@ pub(crate) enum Fragment<'a> {
 }
 
 pub(crate) fn parse(source: &str) -> Result<Ast<'_>, Error> {
+    parse_dialect(source, false)
+}
+
+pub(crate) fn parse_dialect(source: &str, cat: bool) -> Result<Ast<'_>, Error> {
     let mut parser = Parser {
-        tokens: lex(source)?,
+        tokens: lex(source, cat)?,
         cursor: 0,
+        cat,
     };
     let mut ast = Ast {
         functions: Vec::new(),
@@ -482,6 +512,7 @@ pub(crate) fn parse(source: &str) -> Result<Ast<'_>, Error> {
 struct Parser<'a> {
     tokens: Vec<Token<'a>>,
     cursor: usize,
+    cat: bool,
 }
 
 impl<'a> Parser<'a> {
@@ -588,7 +619,16 @@ impl<'a> Parser<'a> {
     fn ty(&mut self, depth: usize) -> Result<TypeSyntax<'a>, Error> {
         self.depth(depth)?;
         let first = self.name()?;
-        let name = self.reference(first)?;
+        let mut name = self.reference(first)?;
+        if self.cat && name.alias.is_none() {
+            name.name.0 = match name.name.0 {
+                "paw" => "Int",
+                "floof" => "Float",
+                "ear" => "Bool",
+                "whisker" => "String",
+                _ => name.name.0,
+            };
+        }
         let element = if name.alias.is_none() && name.name.0 == "Array" {
             self.expect(Kind::Lt, "'<'")?;
             let element = self.ty(depth + 1)?;

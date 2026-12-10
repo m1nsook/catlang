@@ -3,7 +3,7 @@
 **Statically adorable. Dynamically typed.**
 
 An independent cat-themed programming language, inspired by Python and Nim.
-CatLang 0.2.0 is a Rust reference interpreter with its own lexer, parser, AST,
+CatLang 0.3.0 is a Rust reference interpreter with its own lexer, parser, AST,
 values and execution semantics. No Python installation or Python libraries
 are required. This is a new experimental language, not a production release.
 
@@ -16,7 +16,7 @@ mraow(greet("world"));
 
 ## Build and run
 
-Developers need a Rust toolchain (Rust 1.75+). The built executable does not
+Developers need a Rust toolchain (Rust 1.100+). The built executable does not
 require Rust or Python.
 
 ```sh
@@ -44,15 +44,26 @@ cd engine/blackwall
 cargo test --locked --workspace
 ```
 
-This is not yet a unified runtime. See [consolidation plan](docs/consolidation.md)
+The experimental typed VM mode now uses the vendored compiler and verified bytecode directly. The dynamic reference interpreter remains the default. See [consolidation plan](docs/consolidation.md)
 and [CatImGui acceptance target](docs/catimgui.md).
+
+## Experimental bytecode mode
+
+```sh
+cargo run --locked -- run-vm examples/typed.cat
+cargo run --locked -- check-vm examples/typed.cat
+```
+
+Typed VM programs use explicit function signatures, a main entry point and
+kitten mutable bindings. See [VM mode](docs/vm-mode.md) for limitations.
+The two execution modes are intentionally explicit.
 
 ## Architecture
 
 Source → native lexer → recursive statement parser and Pratt expression parser
 → independent CatLang AST → reference interpreter.
 
-There are no third-party Rust dependencies at this stage. The interpreter is
+The VM uses the vendored Blackwall engine and its locked Rust dependencies. The interpreter is
 not the planned bytecode VM; it serves as a semantic reference for that VM.
 See [language specification](docs/language.md).
 

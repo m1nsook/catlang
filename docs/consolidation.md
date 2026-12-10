@@ -62,3 +62,11 @@ No stable bytecode format or native ABI is promised yet.
 CatImGui is the flagship library and GUI acceptance target, ahead of Discord.
 See [CatImGui](catimgui.md). The language stays general-purpose; ImGui
 dependencies do not belong in the core compiler.
+
+## First integrated slice (0.3.0)
+
+The local engine now exposes a CatLang lexer dialect and the main CatLang crate
+links it directly. The experimental run-vm/check-vm commands compile original
+source to verified bytecode. Dynamic execution remains separate. The imported
+baseline's historical hash refers to the original snapshot, before the dialect
+changes. See [VM mode](vm-mode.md).
