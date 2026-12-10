@@ -1,0 +1,2 @@
+examples/m2-project/** text eol=lf
+stdlib/*.bw text eol=lf

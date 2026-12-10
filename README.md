@@ -32,16 +32,16 @@ CI builds and uploads platform executables for Windows, Linux and macOS.
 ## Blackwall consolidation
 
 CatLang is the successor to [Blackwall](https://github.com/m1nsook/Blackwall).
-The independent Blackwall compiler/runtime is now pinned in
+The independent Blackwall compiler/runtime is now vendored in
 `engine/blackwall` as the migration baseline. CatLang's existing reference
 interpreter remains operational while the verified bytecode, managed heap,
 module resolver and native embedding infrastructure are adapted.
 
-For migration development, initialize the pinned engine:
+The complete upstream snapshot is tracked directly in this repository. No submodule checkout or access to the archived repository is required. To test the migration baseline:
 
 ```sh
-git submodule update --init --recursive
-cargo test --locked --manifest-path engine/blackwall/Cargo.toml
+cd engine/blackwall
+cargo test --locked --workspace
 ```
 
 This is not yet a unified runtime. See [consolidation plan](docs/consolidation.md)

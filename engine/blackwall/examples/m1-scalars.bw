@@ -1,0 +1,6 @@
+fn main() {
+    let count: UInt16 = 4
+    let total: Float32 = Float32(count) / 2.5
+    print(f"Count: {count}")
+    print(total)
+}

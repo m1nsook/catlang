@@ -1,0 +1,41 @@
+name: Rust
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --locked --all-targets -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked --release
+      - run: cargo run --locked --release --bin bwc -- run examples/hello.bw
+      - run: cargo run --locked --release --bin bwc -- run examples/m1-scalars.bw
+      - run: cargo run --locked --release --bin bwc -- run examples/m1.bw
+      - run: cargo run --locked --release --bin bwc -- check examples/m2-project
+      - run: cargo run --locked --release --bin bwc -- run examples/m2-project
+      - run: cargo run --locked --release --example embed
+      - run: cargo build --locked --release --package blackwall-c
+      - name: Execute C and C++ hosts and inspect shared-library exports
+        run: python scripts/test-native.py
+      - name: Run native host sanitizers
+        if: runner.os == 'Linux'
+        run: python scripts/test-native.py --sanitize
+      - name: Report filesystem coverage
+        run: cargo test --locked --test project_cli redirected_manifest_source_dependency_and_lock_are_rejected -- --show-output

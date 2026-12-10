@@ -1,0 +1,3 @@
+pub fn show(label: String, count: Int) {
+    print(f"{label}: {count}")
+}

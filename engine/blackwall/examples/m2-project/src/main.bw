@@ -1,0 +1,12 @@
+import self::report
+import dep::inventory
+import std::math
+
+fn main() {
+    let items: Array<inventory::Item?> = [some(new inventory::Item(label: "Bolts", count: 3))]
+    let item = unwrap(items[0])
+    let status = inventory::restock(item, math::max(7, 0))
+    if status == inventory::Status.Ready {
+        report::show(item.label, unwrap(items[0]).count)
+    }
+}

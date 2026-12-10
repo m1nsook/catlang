@@ -1,0 +1,7 @@
+pub fn xor(a: Bool, b: Bool) -> Bool {
+    return a != b
+}
+
+pub fn implies(a: Bool, b: Bool) -> Bool {
+    return !a || b
+}

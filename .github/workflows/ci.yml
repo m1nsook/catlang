@@ -32,9 +32,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - name: Test pinned Blackwall engine
+      - name: Test vendored Blackwall engine
         working-directory: engine/blackwall
         run: cargo test --locked --workspace
       - name: Test release semantics

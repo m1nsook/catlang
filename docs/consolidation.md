@@ -9,11 +9,14 @@ is the historical engineering baseline, not a second language to develop.
 - CatLang reference interpreter: [619155c](https://github.com/m1nsook/catlang/commit/619155ca5fb79393d2a86a595755809438f9b182).
 - Python prototype: legacy/python-prototype branch, not a required runtime.
 
-Blackwall is pinned as a Git submodule to preserve exact provenance, full
-source, tests, documentation and MIT OR Apache-2.0 notices. Do not edit the
-submodule to implement CatLang features. Port reviewed components into CatLang
-in subsequent changes with their notices and attribution intact. This is a
-transitional dependency, not an end-user runtime dependency.
+Blackwall is vendored as ordinary tracked files under engine/blackwall. The
+complete 87-file upstream snapshot was copied without alteration: its Git tree
+hash is 1fc898ea04f709bf78c2612787736d1ebe2b8d13. No Git submodule or archived
+repository access is needed. The snapshot preserves source, tests, original
+engineering documentation and MIT OR Apache-2.0 notices. Keep the baseline
+intact while porting reviewed components into CatLang; preserve their notices
+and attribution. This is a transitional source baseline, not an end-user
+runtime dependency. All new development takes place in CatLang.
 
 ## Reuse and compatibility
 

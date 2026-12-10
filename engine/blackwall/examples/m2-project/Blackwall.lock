@@ -1,0 +1,37 @@
+format = 1
+root = "."
+
+[[package]]
+path = "."
+name = "inventory-demo"
+version = "0.1.0"
+kind = "app"
+manifest_sha256 = "53281cf79611596898869f1e0fad4bce6c5f8b16c8450cec47c3fdd61391201c"
+dependencies = { inventory = { path = "packages/inventory", version = "0.1.0" } }
+
+[[package]]
+path = "packages/inventory"
+name = "inventory"
+version = "0.1.0"
+kind = "lib"
+manifest_sha256 = "2942e676b66943c2cd9c2109393bf2f5ac4a9034aacc05f9efba803ce73c1fdd"
+dependencies = {}
+
+[[source]]
+package = "."
+path = "src/main.bw"
+sha256 = "09a5195bcbd75d0418ba439d033648a4b1b08f3e6b8c9d6eb264aa878dfac306"
+
+[[source]]
+package = "."
+path = "src/report.bw"
+sha256 = "0562a625aef23e1037c8ba0e9a7d827f6c86c3d3420719cba988f6381704923b"
+
+[[source]]
+package = "packages/inventory"
+path = "src/lib.bw"
+sha256 = "f4332a688aa848cd2488c8b228d43641dbccc6b144486048563223a6b6b03b92"
+
+[[std]]
+module = "math"
+sha256 = "aef852cd9f7b814c6040cf1c013ebcd521c1a6c38db5c1b82cc6debc4d989512"

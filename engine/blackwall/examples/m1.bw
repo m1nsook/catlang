@@ -1,0 +1,25 @@
+struct Node {
+    let value: Int
+    var next: Node?
+}
+
+enum Status {
+    Ready
+    Busy
+}
+
+fn main() {
+    let values = [1, 2, 3]
+    push(values, 4)
+    let count = len(values)
+    print(f"Count: {count}")
+    let first = new Node(value: values[0], next: null)
+    first.next = some(first)
+    let other = unwrap(first.next)
+    print(other.value)
+    let fallback = pop(values) ?? 0
+    print(fallback)
+    let ratio: Float = 3.0 / 2.0
+    print(ratio)
+    print(Status.Ready == Status.Busy)
+}

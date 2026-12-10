@@ -1,0 +1,15 @@
+pub struct Item {
+    let label: String
+    var count: Int
+}
+
+pub enum Status {
+    Ready
+    Empty
+}
+
+pub fn restock(item: Item, amount: Int) -> Status {
+    item.count = item.count + amount
+    if item.count > 0 { return Status.Ready }
+    return Status.Empty
+}

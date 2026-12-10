@@ -1,0 +1,196 @@
+# Intentionally small, metadata-only triage workflow.
+# No checkout, installs, builds, tests, schedules, push or synchronize triggers.
+name: Auto-label issues and pull requests
+
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened, reopened]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  triage:
+    name: Provision and apply metadata labels
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Classify and label (no source checkout)
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue = context.payload.issue;
+            const pull = context.payload.pull_request;
+            const item = issue ?? pull;
+
+            const catalog = {
+              "type: research": ["7057ff", "Technical research"],
+              "type: architecture": ["1d76db", "Architectural design"],
+              "type: proposal": ["5319e7", "Feature or design proposal"],
+              "type: feature": ["0e8a16", "New functionality"],
+              "type: bug": ["d73a4a", "Implementation defect"],
+              "type: documentation": ["0075ca", "Documentation changes"],
+              "type: experiment": ["fbca04", "Feasibility experiment"],
+              "type: refactor": ["006b75", "Internal improvements"],
+              "type: security": ["b60205", "Security concerns"],
+              "type: performance": ["e99695", "Performance improvements"],
+              "area: language": ["c5def5", "Language semantics and syntax"],
+              "area: compiler": ["c5def5", "Compiler infrastructure"],
+              "area: runtime": ["c5def5", "Execution infrastructure"],
+              "area: type-system": ["c5def5", "Type checking and inference"],
+              "area: memory": ["c5def5", "Memory management"],
+              "area: stdlib": ["c5def5", "Standard library"],
+              "area: interoperability": ["c5def5", "FFI and embedding"],
+              "area: tooling": ["c5def5", "Developer tooling"],
+              "area: packages": ["c5def5", "Package management"],
+              "area: testing": ["c5def5", "Testing infrastructure"],
+              "area: diagnostics": ["c5def5", "Errors and debugging"],
+              "area: ci": ["c5def5", "Build and CI infrastructure"],
+              "priority: critical": ["b60205", "Critical issue"],
+              "priority: high": ["d93f0b", "High importance"],
+              "priority: medium": ["fbca04", "Normal importance"],
+              "priority: low": ["0e8a16", "Nonessential work"],
+              "status: triage": ["e4e669", "Awaiting initial review"],
+              "status: proposed": ["d4c5f9", "Awaiting evaluation"],
+              "status: investigating": ["fbca04", "Under research"],
+              "status: accepted": ["0e8a16", "Approved for development"],
+              "status: in-progress": ["1d76db", "Active development"],
+              "status: review": ["5319e7", "Awaiting review"],
+              "status: blocked": ["b60205", "Cannot currently proceed"],
+              "status: deferred": ["cfd3d7", "Postponed"],
+              "status: rejected": ["cfd3d7", "Rejected with justification"]
+            };
+
+            // Manual dispatch provisions the entire catalog. Event runs only
+            // provision labels needed for the current item. Never overwrite
+            // or delete labels maintained by repository administrators.
+            async function provision(names) {
+              if (!names.length) return;
+              const existing = new Set(
+                (await github.paginate(github.rest.issues.listLabelsForRepo, {
+                  owner, repo, per_page: 100
+                })).map(label => label.name.toLowerCase())
+              );
+              for (const name of names) {
+                if (existing.has(name.toLowerCase())) continue;
+                const [color, description] = catalog[name];
+                try {
+                  await github.rest.issues.createLabel({
+                    owner, repo, name, color, description
+                  });
+                } catch (error) {
+                  if (error.status !== 422) throw error;
+                  // Confirm a concurrent run actually created the label.
+                  await github.rest.issues.getLabel({ owner, repo, name });
+                }
+                existing.add(name.toLowerCase());
+              }
+            }
+
+            if (context.eventName === "workflow_dispatch") {
+              await provision(Object.keys(catalog));
+              core.info("Blackwall label catalog provisioned.");
+              return;
+            }
+
+            if (!item?.number) return;
+            const number = item.number;
+            const existing = new Set(
+              (await github.paginate(github.rest.issues.listLabelsOnIssue, {
+                owner, repo, issue_number: number, per_page: 100
+              })).map(label => label.name.toLowerCase())
+            );
+            const labels = new Set();
+
+            if (![...existing].some(name => name.startsWith("status: "))) {
+              labels.add("status: triage");
+            }
+
+            // Only classify explicit title conventions; priorities and
+            // workflow decisions are reserved for maintainers.
+            const title = item.title || "";
+            const types = [
+              [/^\[Research\]/i, "type: research"],
+              [/^\[(Architecture|ADR)\]/i, "type: architecture"],
+              [/^\[Proposal\]/i, "type: proposal"],
+              [/^\[Feature\]/i, "type: feature"],
+              [/^\[Bug\]/i, "type: bug"],
+              [/^\[(Docs|Documentation)\]/i, "type: documentation"],
+              [/^\[Experiment\]/i, "type: experiment"],
+              [/^\[Refactor\]/i, "type: refactor"],
+              [/^\[Security\]/i, "type: security"],
+              [/^\[Performance\]/i, "type: performance"]
+            ];
+            for (const [pattern, label] of types) {
+              if (pattern.test(title)) labels.add(label);
+            }
+
+            // Technical area hints are conservative and based on the title.
+            const areas = [
+              [/\b(grammar|syntax|semantics|language design)\b/i, "language"],
+              [/\b(compiler|bwc|lexer|parser|codegen|lowering|bytecode emitter|IR)\b/i, "compiler"],
+              [/\b(runtime|interpreter|VM|virtual machine|bytecode verifier)\b/i, "runtime"],
+              [/\b(type.system|type.checker|type inference|typing)\b/i, "type-system"],
+              [/\b(memory|allocator|garbage collection|GC|ownership|borrowing)\b/i, "memory"],
+              [/\b(stdlib|standard library)\b/i, "stdlib"],
+              [/\b(FFI|ABI|embedding|interoperability|foreign handles)\b/i, "interoperability"],
+              [/\b(LSP|language server|formatter|VS Code|tooling|debugger)\b/i, "tooling"],
+              [/\b(package manager|packages|dependency resolution|registry|lockfile)\b/i, "packages"],
+              [/\b(testing|test suite|fuzzing|conformance)\b/i, "testing"],
+              [/\b(diagnostics|error messages|stack traces)\b/i, "diagnostics"],
+              [/\b(CI|GitHub Actions|workflow)\b/i, "ci"]
+            ];
+            for (const [pattern, area] of areas) {
+              if (pattern.test(title)) labels.add("area: " + area);
+            }
+
+            if (pull) {
+              // Only inspect changed-file metadata. NEVER check out,
+              // import, evaluate, or execute a contributor's PR content.
+              const files = await github.paginate(github.rest.pulls.listFiles, {
+                owner, repo, pull_number: number, per_page: 100
+              });
+              // Path conventions are provisional until the architecture
+              // and actual source layout are established.
+              const paths = [
+                [/^(?:docs\/specification\/|language\/|specification\/)/, "language"],
+                [/^(?:compiler\/|src\/compiler\/|docs\/architecture\/compiler\.md$)/, "compiler"],
+                [/^(?:runtime\/|src\/runtime\/|docs\/architecture\/runtime\.md$)/, "runtime"],
+                [/^(?:docs\/specification\/type-system\.md$|compiler\/(?:src\/)?(?:types|typecheck)\/)/, "type-system"],
+                [/^(?:docs\/specification\/memory-model\.md$|runtime\/(?:src\/)?(?:memory|gc)\/)/, "memory"],
+                [/^(?:stdlib\/|src\/stdlib\/)/, "stdlib"],
+                [/^(?:ffi\/|embedding\/|docs\/architecture\/interoperability\.md$)/, "interoperability"],
+                [/^(?:tools\/|tooling\/|lsp\/|editors\/)/, "tooling"],
+                [/^(?:packages\/|package-manager\/)/, "packages"],
+                [/^(?:tests\/|test\/|benchmarks\/|fuzz\/)/, "testing"],
+                [/^(?:diagnostics\/|compiler\/(?:src\/)?diagnostics\/)/, "diagnostics"],
+                [/^\.github\/workflows\//, "ci"]
+              ];
+              for (const { filename } of files) {
+                if (filename.startsWith("docs/") ||
+                    /(?:^|\/)(?:README|CONTRIBUTING|CHANGELOG|SECURITY)\.md$/i.test(filename)) {
+                  labels.add("type: documentation");
+                }
+                if (filename.startsWith("docs/research/")) labels.add("type: research");
+                if (filename.startsWith("docs/architecture/") ||
+                    filename.startsWith("docs/decisions/")) labels.add("type: architecture");
+                for (const [pattern, area] of paths) {
+                  if (pattern.test(filename)) labels.add("area: " + area);
+                }
+              }
+            }
+
+            const needed = [...labels].filter(name =>
+              Object.hasOwn(catalog, name) && !existing.has(name)
+            );
+            if (!needed.length) return;
+            await provision(needed);
+            await github.rest.issues.addLabels({
+              owner, repo, issue_number: number, labels: needed
+            });

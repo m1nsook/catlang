@@ -1,0 +1,64 @@
+name: Sync Docs to Wiki
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'scripts/build-wiki*'
+      - '.github/workflows/wiki.yml'
+      - 'README.md'
+      - 'PLANS.md'
+      - 'CONTRIBUTING.md'
+      - 'LICENSE-*'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'scripts/build-wiki*'
+      - '.github/workflows/wiki.yml'
+      - 'README.md'
+      - 'PLANS.md'
+      - 'CONTRIBUTING.md'
+      - 'LICENSE-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Test wiki generator
+        run: node --test scripts/build-wiki.test.cjs
+      - name: Validate wiki against current documentation
+        run: node scripts/build-wiki.cjs "$RUNNER_TEMP/blackwall-wiki"
+
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: blackwall-wiki-publish
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test current main's wiki generator
+        run: node --test scripts/build-wiki.test.cjs
+      - name: Generate wiki from current main
+        run: node scripts/build-wiki.cjs "$RUNNER_TEMP/blackwall-wiki"
+      - name: Publish generated pages
+        uses: Andrew-Chen-Wang/github-wiki-action@50650fccf3a10f741995523cf9708c53cec8912a # v4
+        with:
+          path: ${{ runner.temp }}/blackwall-wiki
+          strategy: clone

@@ -1,0 +1,7 @@
+[package]
+name = "inventory-demo"
+version = "0.1.0"
+kind = "app"
+
+[dependencies]
+inventory = { path = "packages/inventory", version = "0.1.0" }
