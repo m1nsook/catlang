@@ -23,3 +23,20 @@ jobs:
             target/release/catlang
             target/release/catlang.exe
           if-no-files-found: error
+
+  blackwall-baseline:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Test pinned Blackwall engine
+        working-directory: engine/blackwall
+        run: cargo test --locked --workspace
+      - name: Test release semantics
+        working-directory: engine/blackwall
+        run: cargo test --locked --workspace --release
