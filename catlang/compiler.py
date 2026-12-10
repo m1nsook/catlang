@@ -4,6 +4,7 @@ from __future__ import annotations
 import ast
 import builtins
 import io
+import keyword
 import linecache
 import token
 import tokenize
@@ -16,13 +17,17 @@ KEYWORDS = {
     "prowl": "for", "zoomies": "while", "inside": "in", "prrr": "True",
     "grrr": "False", "voidkitty": "None", "pounce": "try",
     "scratch": "except", "groom": "finally", "screech": "raise",
-    "nap": "break", "scurry": "continue", "loaf": "pass", "nyoom": "async",
-    "stalk": "await", "gift": "yield", "claw": "del", "stare": "assert",
+    "nyoom": "async",
+    "stalk": "await", "gift": "yield", "stare": "assert",
     "cuddle": "with", "hairball": "lambda", "mew": "and", "nya": "or",
     "nope": "not", "pretend": "as", "like": "as", "be": "is",
     "territory": "global", "hallway": "nonlocal", "chase": "from",
     "bigcat": "super",
 }
+SOFT_FLOW = {"nap": "break", "scurry": "continue", "loaf": "pass"}
+# A token kind outside Python’s tokenizer range, for explicitly quoted names.
+QUOTED_NAME = -1
+
 ALIASES = {
     "mraow": "print", "pspsps": "input", "paw": "int", "floof": "float",
     "whisker": "str", "ear": "bool", "litter": "list", "catbox": "dict",
@@ -102,6 +107,15 @@ def lex(source: str, filename: str) -> list[Lexeme]:
                           tokenize.INDENT, tokenize.DEDENT}:
                 continue
             if t.type == tokenize.ERRORTOKEN:
+                if t.string == "`":
+                    name = next(stream, None)
+                    end = next(stream, None)
+                    if (name is None or end is None or name.type != token.NAME
+                            or keyword.iskeyword(name.string) or end.string != "`"
+                            or name.start != t.end or end.start != name.end):
+                        raise fail("Expected a Python-compatible identifier between backticks", filename, source, t.start)
+                    result.append(Lexeme(QUOTED_NAME, name.string, t.start, end.end))
+                    continue
                 if t.string.isspace():
                     continue
                 raise fail("Unexpected character: " + repr(t.string), filename, source, t.start)
@@ -146,7 +160,7 @@ class Parser:
         return tuple(statements)
 
     def statement(self, match_body=False):
-        head = self.current.text
+        head = self.current.text if self.current.kind != QUOTED_NAME else ""
         following = self.tokens[self.index + 1:self.index + 3]
         contextual = ""
         if (head == "sniff" and len(following) == 2 and following[0].text == "out"
@@ -154,6 +168,10 @@ class Parser:
             contextual = "match"
         elif head == "found" and match_body:
             contextual = "case"
+        elif head in SOFT_FLOW and following and following[0].text == ";":
+            contextual = SOFT_FLOW[head]
+        elif head == "claw" and following and (following[0].kind in {token.NAME, QUOTED_NAME}):
+            contextual = "del"
         elif (head == "pedigree" and len(following) == 2
               and following[0].kind == token.NAME and following[1].text in {"=", "["}):
             contextual = "type"
@@ -176,7 +194,7 @@ class Parser:
                     return Statement(tuple(parts), decorator=decorator, contextual=contextual)
                 if t.text == "}":
                     raise self.error("Missing ';' before closing paw")
-            if t.text in OPEN:
+            if t.kind != QUOTED_NAME and t.text in OPEN:
                 stack.append(OPEN[t.text])
             elif t.text in CLOSE:
                 if not stack or stack.pop() != t.text:
@@ -195,7 +213,7 @@ def render(tokens, contextual=""):
         tokens = (first,) + tokens[2 if contextual == "match" else 1:]
     pieces = []
     prev = None
-    for t in tokens:
+    for i, t in enumerate(tokens):
         if prev is not None:
             gap = t.start[1] - prev.end[1] if t.start[0] == prev.end[0] else 1
             if gap > 0:

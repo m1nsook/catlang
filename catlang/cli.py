@@ -5,6 +5,7 @@ import sys
 import traceback
 
 from . import __version__, compile_source, execute, transpile
+from .compiler import KEYWORDS, SOFT_FLOW, ALIASES
 
 
 def main(argv=None):
@@ -16,7 +17,16 @@ def main(argv=None):
         sub.add_argument("file", type=Path)
         if name == "run":
             sub.add_argument("args", nargs=argparse.REMAINDER)
+    commands.add_parser("keywords", help="List reserved names, contextual words and built-in aliases")
     args = parser.parse_args(argv)
+    if args.command == "keywords":
+        print("Reserved keywords (quote with backticks to use as identifiers):")
+        print(", ".join(sorted(KEYWORDS)))
+        print("Contextual keywords:")
+        print(", ".join(sorted([*SOFT_FLOW, "claw", "sniff out", "found", "pedigree"])))
+        print("Shadowable built-ins:")
+        print(", ".join(sorted(ALIASES)))
+        return 0
     try:
         path = args.file.resolve()
         source = path.read_text(encoding="utf-8")

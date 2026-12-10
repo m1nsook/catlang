@@ -170,11 +170,55 @@ def test_builtin_shadowing_and_contextual_identifiers():
     assert scope["result"] == 26
 
 
-def test_reserved_method_name():
-    with pytest.raises(CatSyntaxError):
-        compile_source("clowder Cat { meow nap(kitteh) {} }")
+def test_contextual_method_names():
+    scope = execute("clowder Cat { meow nap(kitteh) { purr 9; } } result = Cat().nap();")
+    assert scope["result"] == 9
 
 
 def test_match_does_not_capture_import_from_out():
     assert transpile("sniff out fetch value;") == "from out import value\n"
     assert transpile("sniff out.sub fetch value;") == "from out.sub import value\n"
+
+
+def test_cat_names_and_flow_statements_coexist():
+    scope = execute("""
+nap = 5;
+loaf = 3;
+scurry = 2;
+claw = 4;
+result = [];
+prowl i inside wander(4) {
+    mrrp i == 1 { scurry; }
+    mrrp i == 3 { nap; }
+    result.append(i + nap + loaf + scurry + claw);
+}
+meow blank() { loaf; }
+claw claw;
+""")
+    assert scope["result"] == [14, 16]
+    assert "claw" not in scope
+    assert scope["blank"]() is None
+
+
+def test_quoted_keyword_identifiers():
+    scope = execute("""
+`meow` = 7;
+meow `purr`(`hiss`) { purr `hiss` + `meow`; }
+result = `purr`(2);
+""")
+    assert scope["result"] == 9
+
+
+def test_quoted_import_alias_and_call_keyword():
+    scope = execute("""
+fetch math like `groom`;
+meow f(`like`) { purr `like`; }
+result = f(`like`=`groom`.floor(3.9));
+""")
+    assert scope["result"] == 3
+
+
+@pytest.mark.parametrize("source", ["`hello world` = 1;", "`class` = 1;", "`meow = 1;"])
+def test_invalid_quoted_identifier(source):
+    with pytest.raises(CatSyntaxError):
+        compile_source(source)

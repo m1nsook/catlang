@@ -3,7 +3,7 @@
 **Statically adorable. Dynamically typed.**
 
 CatLang is a cat-themed esoteric programming language with a CPython backend.
-The syntax is a joke; the compiler is not. This is an experimental v0.1.1
+The syntax is a joke; the compiler is not. This is an experimental v0.1.2
 foundation, not a production-ready Python replacement.
 
 ```cat
@@ -23,6 +23,7 @@ python -m pip install -e ".[dev]"
 catlang run examples/hello.cat
 catlang check examples/discord_bot.cat
 catlang transpile examples/hello.cat
+catlang keywords
 python -m pytest
 ```
 
