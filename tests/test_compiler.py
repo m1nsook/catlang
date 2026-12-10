@@ -173,3 +173,8 @@ def test_builtin_shadowing_and_contextual_identifiers():
 def test_reserved_method_name():
     with pytest.raises(CatSyntaxError):
         compile_source("clowder Cat { meow nap(kitteh) {} }")
+
+
+def test_match_does_not_capture_import_from_out():
+    assert transpile("sniff out fetch value;") == "from out import value\n"
+    assert transpile("sniff out.sub fetch value;") == "from out.sub import value\n"

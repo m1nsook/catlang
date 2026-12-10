@@ -149,7 +149,8 @@ class Parser:
         head = self.current.text
         following = self.tokens[self.index + 1:self.index + 3]
         contextual = ""
-        if head == "sniff" and following and following[0].text == "out":
+        if (head == "sniff" and len(following) == 2 and following[0].text == "out"
+                and following[1].text not in {"fetch", "import", "."}):
             contextual = "match"
         elif head == "found" and match_body:
             contextual = "case"
